@@ -1,0 +1,2 @@
+# XIGSAN Website
+Bilingual-ready public website and admin starter for XIGSAN, a non-profit technology community in Hargeisa, Somaliland. Includes a membership form, Supabase backend, Supabase Edge Function for email notifications via Resend, and admin login page.
