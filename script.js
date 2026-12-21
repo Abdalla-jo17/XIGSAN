@@ -573,7 +573,198 @@ if (form && status) {
       }
 
     }
+/* =========================================
+   XIGSAN CARD CLICK FIX
+   Works with both HTML and Supabase cards
+========================================= */
 
+(function () {
+  // Add popup design
+  if (!document.getElementById('xigsan-popup-style')) {
+    const style = document.createElement('style');
+    style.id = 'xigsan-popup-style';
+
+    style.textContent = `
+      .feature-card, .program-card {
+        cursor: pointer;
+      }
+
+      .feature-card:focus-visible,
+      .program-card:focus-visible {
+        outline: 2px solid #e3c27b;
+        outline-offset: 4px;
+      }
+
+      .xigsan-info-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(2, 9, 22, .88);
+        backdrop-filter: blur(10px);
+        opacity: 0;
+        visibility: hidden;
+        transition: .25s ease;
+      }
+
+      .xigsan-info-overlay.active {
+        opacity: 1;
+        visibility: visible;
+      }
+
+      .xigsan-info-box {
+        position: relative;
+        width: 100%;
+        max-width: 500px;
+        padding: 35px;
+        border: 1px solid #e3c27b66;
+        border-radius: 18px;
+        background: linear-gradient(145deg,#183453,#091a2d);
+        box-shadow: 0 25px 80px #0008;
+        transform: translateY(20px);
+        transition: .3s ease;
+      }
+
+      .xigsan-info-overlay.active .xigsan-info-box {
+        transform: translateY(0);
+      }
+
+      .xigsan-info-box h2 {
+        color: #f7f8fb;
+        font-size: 30px;
+        margin: 18px 0;
+      }
+
+      .xigsan-info-box p {
+        color: #aab8ca;
+        line-height: 1.9;
+        font-size: 14px;
+      }
+
+      .xigsan-info-close {
+        position: absolute;
+        top: 12px;
+        right: 17px;
+        border: 0;
+        background: none;
+        color: #e3c27b;
+        font-size: 30px;
+        cursor: pointer;
+      }
+
+      .xigsan-info-tag {
+        color: #e3c27b;
+        font-size: 10px;
+        letter-spacing: 3px;
+      }
+
+      .xigsan-info-link {
+        display: inline-block;
+        margin-top: 18px;
+        padding: 13px 18px;
+        border-radius: 8px;
+        background: #e3c27b;
+        color: #10233b;
+        font-weight: bold;
+        text-decoration: none;
+      }
+    `;
+
+    document.head.appendChild(style);
+  }
+
+  // Create popup once
+  let popup = document.getElementById('xigsanInfoPopup');
+
+  if (!popup) {
+    popup = document.createElement('div');
+    popup.id = 'xigsanInfoPopup';
+    popup.className = 'xigsan-info-overlay';
+
+    popup.innerHTML = `
+      <div class="xigsan-info-box" role="dialog"
+           aria-modal="true" aria-labelledby="xigsanInfoTitle">
+
+        <button class="xigsan-info-close"
+                type="button" aria-label="Close">×</button>
+
+        <span class="xigsan-info-tag">XIGSAN COMMUNITY</span>
+
+        <h2 id="xigsanInfoTitle"></h2>
+
+        <p id="xigsanInfoDescription"></p>
+
+        <a href="#join" class="xigsan-info-link">
+          Become a member ↗
+        </a>
+      </div>
+    `;
+
+    document.body.appendChild(popup);
+  }
+
+  function closePopup() {
+    popup.classList.remove('active');
+  }
+
+  function openPopup(card) {
+    const title = card.querySelector('h3')?.textContent?.trim();
+    const description = card.querySelector('p')?.textContent?.trim();
+
+    if (!title || !description) return;
+
+    document.getElementById('xigsanInfoTitle').textContent = title;
+    document.getElementById('xigsanInfoDescription').textContent = description;
+
+    popup.classList.add('active');
+  }
+
+  // Event delegation: works for original and database-loaded cards
+  document.addEventListener('click', function (event) {
+    const card = event.target.closest(
+      '.feature-grid .feature-card, .program-grid .program-card'
+    );
+
+    if (card) {
+      openPopup(card);
+      return;
+    }
+
+    if (
+      event.target === popup ||
+      event.target.closest('.xigsan-info-close')
+    ) {
+      closePopup();
+    }
+  });
+
+  // Keyboard support
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') closePopup();
+
+    if (
+      (event.key === 'Enter' || event.key === ' ') &&
+      event.target.matches(
+        '.feature-grid .feature-card, .program-grid .program-card'
+      )
+    ) {
+      event.preventDefault();
+      openPopup(event.target);
+    }
+  });
+
+  // Make cards keyboard accessible
+  document.querySelectorAll(
+    '.feature-grid .feature-card, .program-grid .program-card'
+  ).forEach(card => {
+    card.setAttribute('tabindex', '0');
+    card.setAttribute('role', 'button');
+  });
+
+})();
   });
 
 }
