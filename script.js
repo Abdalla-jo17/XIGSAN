@@ -1,389 +1,579 @@
-document.addEventListener("DOMContentLoaded", () => {
+// ==========================================
+// XIGSAN WEBSITE — LIVE SUPABASE CONTENT
+// ==========================================
 
-  // =================================
-  // 1. FOOTER YEAR
-  // =================================
+const year = document.getElementById('year');
+if (year) year.textContent = new Date().getFullYear();
 
-  const year = document.getElementById("year");
+const cfg = window.XIGSAN_CONFIG;
+const supabaseReady = !!(
+  cfg &&
+  cfg.supabaseUrl &&
+  cfg.supabaseAnonKey &&
+  window.supabase
+);
 
-  if (year) {
-    year.textContent = new Date().getFullYear();
-  }
-
-
-  // =================================
-  // 2. MOBILE NAVIGATION
-  // =================================
-
-  const menuToggle = document.getElementById("menuToggle");
-  const navLinks = document.getElementById("navLinks");
-
-  if (menuToggle && navLinks) {
-
-    menuToggle.addEventListener("click", () => {
-      const isOpen = navLinks.classList.toggle("open");
-
-      menuToggle.setAttribute("aria-expanded", String(isOpen));
-      menuToggle.textContent = isOpen ? "✕" : "☰";
-    });
-
-    navLinks.querySelectorAll("a").forEach(link => {
-      link.addEventListener("click", () => {
-        navLinks.classList.remove("open");
-        menuToggle.setAttribute("aria-expanded", "false");
-        menuToggle.textContent = "☰";
-      });
-    });
-
-    document.addEventListener("click", event => {
-      if (
-        !navLinks.contains(event.target) &&
-        !menuToggle.contains(event.target)
-      ) {
-        navLinks.classList.remove("open");
-        menuToggle.setAttribute("aria-expanded", "false");
-        menuToggle.textContent = "☰";
-      }
-    });
-  }
+const db = supabaseReady
+  ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey)
+  : null;
 
 
-  // =================================
-  // 3. SCROLL PROGRESS
-  // =================================
+// ==========================================
+// MOBILE NAVIGATION
+// ==========================================
 
-  const progress = document.getElementById("scrollProgress");
+const menuToggle = document.getElementById('menuToggle');
+const navLinks = document.getElementById('navLinks');
 
-  function updateProgress() {
-    if (!progress) return;
+menuToggle?.addEventListener('click', () => {
+  const open = navLinks.classList.toggle('open');
 
-    const totalHeight =
-      document.documentElement.scrollHeight - window.innerHeight;
+  menuToggle.setAttribute('aria-expanded', String(open));
+  menuToggle.textContent = open ? '×' : '☰';
+});
 
-    const percentage =
-      totalHeight > 0
-        ? (window.scrollY / totalHeight) * 100
-        : 0;
+navLinks?.querySelectorAll('a').forEach(a => {
+  a.addEventListener('click', () => {
+    navLinks.classList.remove('open');
+    menuToggle?.setAttribute('aria-expanded', 'false');
 
-    progress.style.width = percentage + "%";
-  }
-
-  window.addEventListener("scroll", updateProgress, {
-    passive: true
+    if (menuToggle) menuToggle.textContent = '☰';
   });
+});
 
-  updateProgress();
 
+// ==========================================
+// SCROLL ANIMATIONS
+// ==========================================
 
-  // =================================
-  // 4. SCROLL REVEAL ANIMATIONS
-  // =================================
+const revealItems = document.querySelectorAll('.reveal');
 
-  const revealElements = document.querySelectorAll(".reveal");
-
-  if ("IntersectionObserver" in window) {
-
-    const observer = new IntersectionObserver(
-      entries => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("visible");
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      {
-        threshold: 0.12
+if ('IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        observer.unobserve(entry.target);
       }
-    );
-
-    revealElements.forEach(element => {
-      observer.observe(element);
     });
+  }, { threshold: 0.12 });
+
+  revealItems.forEach(item => observer.observe(item));
+
+} else {
+  revealItems.forEach(item => item.classList.add('visible'));
+}
+
+
+// ==========================================
+// SCROLL PROGRESS
+// ==========================================
+
+const progress = document.getElementById('scrollProgress');
+
+window.addEventListener('scroll', () => {
+  if (!progress) return;
+
+  const max =
+    document.documentElement.scrollHeight - window.innerHeight;
+
+  progress.style.width =
+    `${max > 0 ? (window.scrollY / max) * 100 : 0}%`;
+
+}, { passive: true });
+
+
+// ==========================================
+// CREATE CONTENT CARDS
+// ==========================================
+
+function makeCard(item, category, index) {
+
+  const article = document.createElement('article');
+
+  article.className =
+    `${category === 'about' ? 'feature-card' : 'program-card'} reveal visible live-content-card`;
+
+  article.tabIndex = 0;
+  article.setAttribute('role', 'button');
+
+  article.setAttribute(
+    'aria-label',
+    `Read more about ${item.title}`
+  );
+
+  if (category === 'about') {
+
+    const icon = document.createElement('div');
+    icon.className = 'icon-box';
+    icon.textContent = item.icon || '✦';
+
+    const title = document.createElement('h3');
+    title.textContent = item.title;
+
+    const desc = document.createElement('p');
+    desc.textContent = item.description;
+
+    const line = document.createElement('span');
+    line.className = 'card-line';
+
+    article.append(icon, title, desc, line);
 
   } else {
-    revealElements.forEach(element => {
-      element.classList.add("visible");
+
+    const number = document.createElement('span');
+    number.className = 'program-number';
+
+    number.textContent =
+      `${String(index + 1).padStart(2, '0')} — XIGSAN SKILLS`;
+
+    const art = document.createElement('div');
+    art.className = 'program-art';
+    art.textContent = item.icon || '✦';
+
+    const title = document.createElement('h3');
+    title.textContent = item.title;
+
+    const desc = document.createElement('p');
+    desc.textContent = item.description;
+
+    article.append(number, art, title, desc);
+  }
+
+  const open = () => showContentDetail(item);
+
+  article.addEventListener('click', open);
+
+  article.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      open();
+    }
+  });
+
+  return article;
+}
+
+
+// ==========================================
+// CONTENT DETAIL POPUP
+// ==========================================
+
+function showContentDetail(item) {
+
+  let modal = document.getElementById('xigsanContentModal');
+
+  if (!modal) {
+
+    modal = document.createElement('div');
+
+    modal.id = 'xigsanContentModal';
+    modal.className = 'xigsan-modal';
+
+    modal.innerHTML = `
+      <div class="xigsan-modal-panel"
+           role="dialog"
+           aria-modal="true"
+           aria-labelledby="xigsanModalTitle">
+
+        <button class="xigsan-modal-close"
+                type="button"
+                aria-label="Close">×</button>
+
+        <span class="eyebrow">ABOUT XIGSAN</span>
+
+        <h2 id="xigsanModalTitle"></h2>
+
+        <p class="xigsan-modal-description"></p>
+
+        <button class="btn xigsan-modal-action"
+                type="button">
+          Explore membership ↗
+        </button>
+
+      </div>
+    `;
+
+    document.body.append(modal);
+
+    modal.addEventListener('click', e => {
+      if (
+        e.target === modal ||
+        e.target.closest('.xigsan-modal-close')
+      ) {
+        modal.classList.remove('is-open');
+      }
+    });
+
+    modal.querySelector('.xigsan-modal-action')
+      .addEventListener('click', () => {
+
+        modal.classList.remove('is-open');
+
+        document.getElementById('join')
+          ?.scrollIntoView({ behavior: 'smooth' });
+
+      });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        modal.classList.remove('is-open');
+      }
     });
   }
 
+  modal.querySelector('#xigsanModalTitle').textContent =
+    item.title;
 
-  // =================================
-  // 5. ENGLISH / SOMALI LANGUAGE
-  // =================================
+  modal.querySelector('.xigsan-modal-description').textContent =
+    item.description;
 
-  const languageButton = document.getElementById("lang");
+  modal.classList.add('is-open');
+}
 
-  let somali = false;
 
-  const translations = {
-    en: {
-      nav: ["About", "Programs", "Community", "Join us"],
-      eyebrow: "TECHNOLOGY COMMUNITY · HARGEISA, SOMALILAND",
-      hero: "Learn skills.<br><em>Change the world.</em>",
-      lead: "XIGSAN brings students, builders and technology professionals together to learn, create and build a better connected future.",
-      joinButton: "Become a member",
-      discover: "Discover XIGSAN",
-      proof: "The skills for changing the world.",
-      aboutTitle: "A community for the people <em>building tomorrow.</em>",
-      aboutText: "XIGSAN is a non-profit technology community based in Hargeisa, Somaliland. We create space for learners and experienced professionals to exchange knowledge, build useful skills and collaborate on ideas that matter.",
-      joinTitle: "Your next chapter <em>starts with a connection.</em>",
-      joinText: "Tell us a little about yourself. Our team will review your application and get in touch.",
-      joinLink: "Find your place",
-      formTitle: "Join XIGSAN",
-      submit: "Send application",
-      sending: "Sending application...",
-      success: "Thank you! Your application has been received.",
-      error: "We couldn't submit your application. Please try again or email abuujama@gmail.com.",
-      role: "Your current role",
-      choose: "Choose one",
-      message: "Why would you like to join?",
-      name: "Full name",
-      email: "Email address",
-      phone: "Phone / WhatsApp",
-      city: "City"
-    },
+// ==========================================
+// PROFESSIONAL POPUP STYLES
+// ==========================================
 
-    so: {
-      nav: ["Nagu saabsan", "Barnaamijyada", "Bulshada", "Nagu soo biir"],
-      eyebrow: "BULSHADA TIGNOOLAJIYADDA · HARGEISA, SOMALILAND",
-      hero: "Baro xirfado.<br><em>Beddel dunida.</em>",
-      lead: "XIGSAN waxay isu keentaa ardayda, hal-abuurayaasha iyo xirfadlayaasha tignoolajiyadda si ay wax u bartaan, wax u abuuraan una dhisaan mustaqbal wanaagsan.",
-      joinButton: "Noqo xubin",
-      discover: "Baro XIGSAN",
-      proof: "Xirfadaha lagu beddelayo dunida.",
-      aboutTitle: "Bulsho loogu talagalay dadka <em>dhisaya berrito.</em>",
-      aboutText: "XIGSAN waa bulsho aan macaash doon ahayn oo tignoolajiyadda ku shaqaysa, kuna salaysan Hargeysa, Somaliland. Waxaan abuurnaa fursado waxbarasho, wadaagis aqoon iyo iskaashi.",
-      joinTitle: "Cutubkaaga xiga <em>wuxuu ka bilaabmaa xidhiidh.</em>",
-      joinText: "Wax yar nooga sheeg naftaada. Kooxdayadu waxay dib u eegi doontaa codsigaaga.",
-      joinLink: "Meeshaada hel",
-      formTitle: "Ku biir XIGSAN",
-      submit: "Dir codsiga",
-      sending: "Codsiga waa la dirayaa...",
-      success: "Mahadsanid! Codsigaaga waa la helay.",
-      error: "Codsiga lama dirin. Fadlan mar kale isku day ama email noo soo dir.",
-      role: "Doorkaaga hadda",
-      choose: "Dooro mid",
-      message: "Maxaad u rabtaa inaad nagu soo biirto?",
-      name: "Magaca oo buuxa",
-      email: "Cinwaanka emailka",
-      phone: "Telefoon / WhatsApp",
-      city: "Magaalada"
+function addContentStyles() {
+
+  if (document.getElementById('xigsanContentStyles')) return;
+
+  const style = document.createElement('style');
+
+  style.id = 'xigsanContentStyles';
+
+  style.textContent = `
+
+    .live-content-card {
+      cursor: pointer;
+    }
+
+    .live-content-card:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 4px;
+    }
+
+    .xigsan-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: grid;
+      place-items: center;
+      padding: 22px;
+      background: #020916c9;
+      backdrop-filter: blur(9px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .25s, visibility .25s;
+    }
+
+    .xigsan-modal.is-open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .xigsan-modal-panel {
+      position: relative;
+      width: min(520px, 100%);
+      padding: 34px;
+      border: 1px solid #e3c27b66;
+      border-radius: 18px;
+      background: linear-gradient(145deg,#183453,#091a2d);
+      box-shadow: 0 25px 90px #0008;
+      transform: translateY(14px);
+      transition: transform .25s;
+    }
+
+    .xigsan-modal.is-open .xigsan-modal-panel {
+      transform: translateY(0);
+    }
+
+    .xigsan-modal-panel h2 {
+      font-size: clamp(27px,5vw,40px);
+      margin: 18px 0 12px;
+    }
+
+    .xigsan-modal-description {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.9;
+    }
+
+    .xigsan-modal-close {
+      position: absolute;
+      right: 15px;
+      top: 12px;
+      border: 0;
+      background: transparent;
+      color: #fff;
+      font-size: 30px;
+      cursor: pointer;
+    }
+
+    .xigsan-modal-action {
+      margin-top: 14px;
+    }
+
+  `;
+
+  document.head.append(style);
+}
+
+
+// ==========================================
+// LOAD CONTENT FROM SUPABASE
+// ==========================================
+
+async function loadSiteContent() {
+
+  if (!db) {
+    console.warn(
+      'XIGSAN Supabase config not found; showing built-in page content.'
+    );
+    return;
+  }
+
+  const { data, error } = await db
+    .from('site_content')
+    .select(
+      'slug,category,title,description,icon,sort_order'
+    )
+    .eq('is_active', true)
+    .order('sort_order');
+
+  if (error) {
+    console.error(
+      'Could not load XIGSAN content:',
+      error.message
+    );
+    return;
+  }
+
+  const about = (data || []).filter(
+    x => x.category === 'about'
+  );
+
+  const programs = (data || []).filter(
+    x => x.category === 'program'
+  );
+
+  const featureGrid =
+    document.querySelector('.feature-grid');
+
+  const programGrid =
+    document.querySelector('.program-grid');
+
+  if (featureGrid && about.length) {
+    featureGrid.replaceChildren(
+      ...about.map((x, i) => makeCard(x, 'about', i))
+    );
+  }
+
+  if (programGrid && programs.length) {
+    programGrid.replaceChildren(
+      ...programs.map((x, i) => makeCard(x, 'program', i))
+    );
+  }
+
+  if (about.length || programs.length) {
+    addContentStyles();
+  }
+}
+
+loadSiteContent();
+
+
+// ==========================================
+// ENGLISH / SOMALI LANGUAGE SWITCH
+// ==========================================
+
+const translations = {
+
+  en: {
+    nav: ['About', 'Programs', 'Community', 'Join us'],
+
+    hero: 'Learn skills.<br><em>Change the world.</em>',
+
+    lead: 'XIGSAN brings students, builders and technology professionals together to learn, create and build a better connected future.',
+
+    join: 'Become a member',
+    discover: 'Discover XIGSAN',
+    proof: 'The skills for changing the world.',
+
+    about: 'A community for the people <em>building tomorrow.</em>',
+
+    aboutText: 'XIGSAN is a non-profit technology community based in Hargeisa, Somaliland. We create space for learners and experienced professionals to exchange knowledge, build useful skills and collaborate on ideas that matter.',
+
+    programs: 'Skills for a <em>changing world.</em>',
+
+    programText: 'Explore, experiment and develop skills that turn curiosity into capability.',
+
+    community: 'Different journeys.<br><em>One shared direction.</em>',
+
+    communityText: "Whether you're taking your first steps in tech or bringing years of experience, there's room to contribute, learn and grow with XIGSAN.",
+
+    joinTitle: 'Your next chapter <em>starts with a connection.</em>',
+
+    joinText: 'Tell us a little about yourself. Our team will review your application and get in touch.',
+
+    form: 'Join XIGSAN',
+    submit: 'Send application'
+  },
+
+  so: {
+    nav: ['Nagu Saabsan', 'Barnaamijyada', 'Bulshada', 'Nagu soo biir'],
+
+    hero: 'Baro xirfado.<br><em>Adduunka wax ka beddel.</em>',
+
+    lead: 'XIGSAN waxay isu keentaa ardayda, hal-abuurayaasha iyo xirfadlayaasha tignoolajiyadda si ay wax u bartaan, wax u abuuraan una dhisaan mustaqbal isku xidhan.',
+
+    join: 'Xubin noqo',
+    discover: 'Baro XIGSAN',
+    proof: 'Xirfadaha adduunka wax ka beddela.',
+
+    about: 'Bulsho loogu talagalay dadka <em>dhisaya berrito.</em>',
+
+    aboutText: 'XIGSAN waa bulsho aan faa’iido doon ahayn oo ku saabsan tignoolajiyadda, kuna salaysan Hargeysa, Somaliland. Waxaan abuurnaa fursado ay ardayda iyo xirfadlayaashu ku wadaagaan aqoon, ku dhistaan xirfado, kuna kaashadaan fikrado muhiim ah.',
+
+    programs: 'Xirfadaha <em>adduun isbeddelaya.</em>',
+
+    programText: 'Baadh, tijaabi oo kobci xirfado xiisaha u beddela karti.',
+
+    community: 'Safarro kala duwan.<br><em>Hal jiho oo wadaag ah.</em>',
+
+    communityText: 'Haddii aad hadda tignoolajiyadda bilaabayso ama aad leedahay waayo-aragnimo sannado ah, XIGSAN waxaad ka heli kartaa meel aad wax ku biiriso, wax ku barato kuna korto.',
+
+    joinTitle: 'Cutubkaaga xiga <em>wuxuu ka bilaabmaa xidhiidh.</em>',
+
+    joinText: 'Wax yar nooga sheeg naftaada. Kooxdayadu way eegi doontaa codsigaaga wayna kula soo xidhiidhi doontaa.',
+
+    form: 'Ku soo biir XIGSAN',
+    submit: 'Dir codsiga'
+  }
+};
+
+let currentLanguage = 'en';
+
+const langButton = document.getElementById('lang');
+
+langButton?.addEventListener('click', () => {
+
+  currentLanguage =
+    currentLanguage === 'en' ? 'so' : 'en';
+
+  const t = translations[currentLanguage];
+
+  document.documentElement.lang = currentLanguage;
+
+  langButton.textContent =
+    currentLanguage === 'en' ? 'SO' : 'EN';
+
+  navLinks?.querySelectorAll('a').forEach((a, i) => {
+    if (t.nav[i]) a.textContent = t.nav[i];
+  });
+
+  const set = (selector, value, html = false) => {
+    const el = document.querySelector(selector);
+
+    if (el) {
+      html
+        ? el.innerHTML = value
+        : el.textContent = value;
     }
   };
 
-  function setLanguage() {
+  set('.hero h1', t.hero, true);
+  set('.lead', t.lead);
+  set('.hero-actions .btn', `${t.join} ↗`);
+  set('.text-link', `${t.discover} →`);
+  set('.proof', `✦ ${t.proof}`);
 
-    const t = somali ? translations.so : translations.en;
+  set('#about .section-heading h2', t.about, true);
+  set('#about .section-heading p', t.aboutText);
 
-    document.documentElement.lang = somali ? "so" : "en";
+  set('#programs .section-heading h2', t.programs, true);
+  set('#programs .section-heading p', t.programText);
 
-    if (languageButton) {
-      languageButton.textContent = somali ? "EN" : "SO";
-      languageButton.setAttribute(
-        "aria-label",
-        somali ? "Switch to English" : "U beddel Af-Soomaali"
-      );
-    }
+  set('.community-band h2', t.community, true);
+  set('.community-band p', t.communityText);
 
-    const nav = document.querySelectorAll(".nav-links a");
+  set('.join-copy h2', t.joinTitle, true);
+  set('.join-copy > p', t.joinText);
 
-    nav.forEach((link, index) => {
-      if (t.nav[index]) link.textContent = t.nav[index];
-    });
-
-    const heroHeading = document.querySelector(".hero h1");
-    if (heroHeading) heroHeading.innerHTML = t.hero;
-
-    const lead = document.querySelector(".hero .lead");
-    if (lead) lead.textContent = t.lead;
-
-    const heroEyebrow = document.querySelector(".hero .eyebrow");
-    if (heroEyebrow) {
-      heroEyebrow.innerHTML = "<i></i> " + t.eyebrow;
-    }
-
-    const heroButtons = document.querySelectorAll(".hero-actions a");
-
-    if (heroButtons[0]) {
-      heroButtons[0].innerHTML = t.joinButton + " <span>↗</span>";
-    }
-
-    if (heroButtons[1]) {
-      heroButtons[1].innerHTML = t.discover + " <span>→</span>";
-    }
-
-    const proof = document.querySelector(".proof");
-    if (proof) proof.innerHTML = "<span>✦</span> " + t.proof;
-
-    const aboutHeading = document.querySelector("#about .section-heading h2");
-    if (aboutHeading) aboutHeading.innerHTML = t.aboutTitle;
-
-    const aboutText = document.querySelector("#about .section-heading p");
-    if (aboutText) aboutText.textContent = t.aboutText;
-
-    const joinHeading = document.querySelector(".join-copy h2");
-    if (joinHeading) joinHeading.innerHTML = t.joinTitle;
-
-    const joinParagraph = document.querySelector(".join-copy > p");
-    if (joinParagraph) joinParagraph.textContent = t.joinText;
-
-    const communityButton = document.querySelector(".community-band .btn");
-    if (communityButton) {
-      communityButton.innerHTML = t.joinLink + " <span>↗</span>";
-    }
-
-    const formHeading = document.querySelector(".form-heading h3");
-    if (formHeading) formHeading.textContent = t.formTitle;
-
-    const form = document.getElementById("apply");
-
-    if (form) {
-      const labels = form.querySelectorAll("label");
-
-      labels.forEach(label => {
-        const input = label.querySelector("input, select, textarea");
-
-        if (!input) return;
-
-        const fieldName = input.name;
-
-        if (fieldName === "full_name") {
-          label.childNodes[0].textContent = t.name + " *";
-        }
-
-        if (fieldName === "email") {
-          label.childNodes[0].textContent = t.email + " *";
-        }
-
-        if (fieldName === "phone") {
-          label.childNodes[0].textContent = t.phone;
-        }
-
-        if (fieldName === "city") {
-          label.childNodes[0].textContent = t.city;
-        }
-
-        if (fieldName === "experience") {
-          label.childNodes[0].textContent = t.role + " *";
-        }
-
-        if (fieldName === "message") {
-          label.childNodes[0].textContent = t.message;
-        }
-
-        if (fieldName === "experience") {
-          input.options[0].textContent = t.choose;
-        }
-      });
-    }
-
-    const submitLabel = document.querySelector(".submit-label");
-    if (submitLabel) submitLabel.textContent = t.submit;
-  }
-
-  if (languageButton) {
-    languageButton.addEventListener("click", () => {
-      somali = !somali;
-      setLanguage();
-    });
-  }
-
-
-  // =================================
-  // 6. MEMBERSHIP APPLICATION
-  // =================================
-
-  const form = document.getElementById("apply");
-  const status = document.getElementById("status");
-
-  if (form && status) {
-
-    form.addEventListener("submit", async event => {
-
-      event.preventDefault();
-
-      const config = window.XIGSAN_CONFIG;
-
-      const submitButton = form.querySelector(
-        'button[type="submit"]'
-      );
-
-      const submitLabel = form.querySelector(".submit-label");
-
-      const t = somali ? translations.so : translations.en;
-
-      if (
-        !config ||
-        !config.supabaseUrl ||
-        !config.supabaseAnonKey ||
-        config.supabaseUrl.includes("YOUR-PROJECT") ||
-        config.supabaseAnonKey.includes("YOUR_SUPABASE")
-      ) {
-        status.textContent =
-          "Application system is not connected. Please contact our team.";
-
-        return;
-      }
-
-      if (!window.supabase) {
-        status.textContent =
-          "The application service could not load. Please refresh and try again.";
-
-        return;
-      }
-
-      if (submitButton) submitButton.disabled = true;
-
-      if (submitLabel) {
-        submitLabel.textContent = t.sending;
-      }
-
-      status.textContent = t.sending;
-
-      try {
-
-        const supabaseClient = window.supabase.createClient(
-          config.supabaseUrl,
-          config.supabaseAnonKey
-        );
-
-        const application = Object.fromEntries(
-          new FormData(form)
-        );
-
-        const { error } = await supabaseClient.functions.invoke(
-          config.applicationFunctionName || "submit-application",
-          {
-            body: application
-          }
-        );
-
-        if (error) throw error;
-
-        status.textContent = t.success;
-
-        status.style.color = "#a9e7b5";
-
-        form.reset();
-
-      } catch (error) {
-
-        console.error("XIGSAN application error:", error);
-
-        status.textContent = t.error;
-
-        status.style.color = "#ffaaaa";
-
-      } finally {
-
-        if (submitButton) submitButton.disabled = false;
-
-        if (submitLabel) {
-          submitLabel.textContent = t.submit;
-        }
-      }
-    });
-  }
+  set('.form-heading h3', t.form);
+  set('.submit-label', t.submit);
 
 });
+
+
+// ==========================================
+// MEMBERSHIP APPLICATION
+// ==========================================
+
+const form = document.getElementById('apply');
+const status = document.getElementById('status');
+
+if (form && status) {
+
+  const submitButton =
+    form.querySelector('button[type="submit"]');
+
+  form.addEventListener('submit', async event => {
+
+    event.preventDefault();
+
+    if (!db) {
+      status.textContent =
+        'The application service is not configured. Please contact abuujama@gmail.com.';
+      return;
+    }
+
+    submitButton.disabled = true;
+
+    const label =
+      submitButton.querySelector('.submit-label');
+
+    const original = label?.textContent;
+
+    if (label) label.textContent = 'Sending…';
+
+    status.textContent = '';
+
+    try {
+
+      const { error } = await db.functions.invoke(
+        cfg.applicationFunctionName || 'submit-application',
+        {
+          body: Object.fromEntries(new FormData(form))
+        }
+      );
+
+      if (error) throw error;
+
+      status.textContent =
+        'Thank you — your application has been received.';
+
+      form.reset();
+
+    } catch (err) {
+
+      console.error('XIGSAN application error:', err);
+
+      status.textContent =
+        'We could not submit your application. Please email abuujama@gmail.com.';
+
+    } finally {
+
+      submitButton.disabled = false;
+
+      if (label) {
+        label.textContent = original || 'Send application';
+      }
+
+    }
+
+  });
+
+}
